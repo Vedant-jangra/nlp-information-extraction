@@ -1,0 +1,72 @@
+import numpy as np
+from transformers import AutoModelForTokenClassification, TrainingArguments, Trainer
+from seqeval.metrics import classification_report
+
+# We import the variables we defined in the previous step
+from ner_data_prep import model_checkpoint, label_list, id2label, label2id, tokenizer
+
+def initialize_and_train_model(tokenized_datasets):
+    # 1. Load the pre-trained model and configure it for token classification (NER)
+    model = AutoModelForTokenClassification.from_pretrained(
+        model_checkpoint,
+        num_labels=len(label_list),
+        id2label=id2label,
+        label2id=label2id
+    )
+
+    # 2. Define training hyperparameters
+    training_args = TrainingArguments(
+        output_dir="./mil-ner-model",
+        learning_rate=2e-5,
+        per_device_train_batch_size=16,
+        per_device_eval_batch_size=16,
+        num_train_epochs=5,
+        weight_decay=0.01,
+        eval_strategy="epoch",
+        save_strategy="epoch",
+        load_best_model_at_end=True,
+        metric_for_best_model="f1",
+    )
+
+    # 3. Define how we calculate our evaluation metrics during training
+    def compute_metrics(p):
+        predictions, labels = p
+        predictions = np.argmax(predictions, axis=2)
+
+        # Remove ignored index (-100) from both predictions and labels
+        true_predictions = [
+            [label_list[p] for (p, l) in zip(prediction, label) if l != -100]
+            for prediction, label in zip(predictions, labels)
+        ]
+        
+        true_labels = [
+            [label_list[l] for (p, l) in zip(prediction, label) if l != -100]
+            for prediction, label in zip(predictions, labels)
+        ]
+
+        # Use seqeval to calculate precision, recall, and F1
+        results = classification_report(true_labels, true_predictions, output_dict=True)
+        return {
+            "f1": results["weighted avg"]["f1-score"]
+        }
+
+    # 4. Initialize the Trainer API
+    trainer = Trainer(
+        model=model,
+        args=training_args,
+        train_dataset=tokenized_datasets["train"],
+        eval_dataset=tokenized_datasets["validation"],
+        tokenizer=tokenizer,
+        compute_metrics=compute_metrics,
+    )
+
+    # 5. Start the fine-tuning process
+    # trainer.train() # Commented out until we have our annotated dataset ready
+    
+    print("Model and Trainer initialized successfully. Ready for annotated data.")
+    return trainer
+
+if __name__ == "__main__":
+    # In a real run, you would pass your tokenized Hugging Face dataset here
+    mock_datasets = {"train": [], "validation": []}
+    initialize_and_train_model(mock_datasets)
