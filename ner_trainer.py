@@ -3,7 +3,7 @@ from transformers import AutoModelForTokenClassification, TrainingArguments, Tra
 from seqeval.metrics import classification_report
 
 # We import the variables we defined in the previous step
-from ner_data_prep import model_checkpoint, label_list, id2label, label2id, tokenizer
+from ner_data_prep import model_checkpoint, label_list, id2label, label2id, tokenizer, tokenize_and_align_labels
 
 def initialize_and_train_model(tokenized_datasets):
     # 1. Load the pre-trained model and configure it for token classification (NER)
@@ -61,12 +61,28 @@ def initialize_and_train_model(tokenized_datasets):
     )
 
     # 5. Start the fine-tuning process
-    # trainer.train() # Commented out until we have our annotated dataset ready
+    print("Starting training...")
+    trainer.train()
     
     print("Model and Trainer initialized successfully. Ready for annotated data.")
     return trainer
 
 if __name__ == "__main__":
-    # In a real run, you would pass your tokenized Hugging Face dataset here
-    mock_datasets = {"train": [], "validation": []}
-    initialize_and_train_model(mock_datasets)
+    from datasets import load_dataset
+
+    print("Loading synthetic datasets...")
+    # Load the JSONL files we generated
+    raw_datasets = load_dataset("json", data_files={
+        "train": "data/train.jsonl",
+        "validation": "data/validation.jsonl"
+    })
+
+    print("Tokenizing and aligning labels...")
+    # Apply the tokenization function to all splits in the dataset
+    tokenized_datasets = raw_datasets.map(
+        tokenize_and_align_labels,
+        batched=True,
+        remove_columns=raw_datasets["train"].column_names
+    )
+
+    initialize_and_train_model(tokenized_datasets)
