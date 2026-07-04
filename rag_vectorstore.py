@@ -15,7 +15,8 @@ def build_vector_store():
     print("Loading embedding model...")
     embed_model = HuggingFaceEmbeddings(
         model_name="sentence-transformers/all-MiniLM-L6-v2",
-        model_kwargs={"device": "cpu"} # Change to "cuda" if you have an Nvidia GPU
+        model_kwargs={"device": "cpu"},
+        encode_kwargs={"batch_size": 128}
     )
     
     # 3. Embed the chunks and save them to ChromaDB

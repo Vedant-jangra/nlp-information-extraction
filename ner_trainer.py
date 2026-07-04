@@ -1,5 +1,5 @@
 import numpy as np
-from transformers import AutoModelForTokenClassification, TrainingArguments, Trainer
+from transformers import AutoModelForTokenClassification, TrainingArguments, Trainer, DataCollatorForTokenClassification
 from seqeval.metrics import classification_report
 
 # We import the variables we defined in the previous step
@@ -51,12 +51,15 @@ def initialize_and_train_model(tokenized_datasets):
         }
 
     # 4. Initialize the Trainer API
+    data_collator = DataCollatorForTokenClassification(tokenizer=tokenizer)
+
     trainer = Trainer(
         model=model,
         args=training_args,
         train_dataset=tokenized_datasets["train"],
         eval_dataset=tokenized_datasets["validation"],
-        tokenizer=tokenizer,
+        processing_class=tokenizer,
+        data_collator=data_collator,
         compute_metrics=compute_metrics,
     )
 

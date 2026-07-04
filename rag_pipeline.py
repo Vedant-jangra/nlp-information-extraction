@@ -1,25 +1,26 @@
 import os
-from langchain_community.document_loaders import PyPDFLoader, DirectoryLoader
+from langchain_community.document_loaders import CSVLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 def load_and_chunk_documents(docs_directory):
     # Ensure the directory exists so the loader doesn't crash
     os.makedirs(docs_directory, exist_ok=True)
     
-    # 1. Load all PDFs from the specified directory
-    print(f"Loading PDFs from {docs_directory}...")
-    loader = DirectoryLoader(
-        docs_directory, 
-        glob="**/*.pdf", 
-        loader_cls=PyPDFLoader
+    # 1. Load the 50k CSV dataset
+    csv_path = os.path.join(docs_directory, "intelligence_corpus_50k.csv")
+    print(f"Loading documents from {csv_path}...")
+    
+    if not os.path.exists(csv_path):
+        print(f"Warning: No CSV found at {csv_path}. Please run download_50k_reports.py first.")
+        return []
+        
+    loader = CSVLoader(
+        file_path=csv_path,
+        source_column="text"
     )
     raw_docs = loader.load()
     
-    if not raw_docs:
-        print(f"Warning: No PDF documents found in {docs_directory}. Please add some PDFs to test RAG.")
-        return []
-    
-    print(f"Loaded {len(raw_docs)} document pages.")
+    print(f"Loaded {len(raw_docs)} documents.")
 
     # 2. Split the documents into manageable chunks
     splitter = RecursiveCharacterTextSplitter(
