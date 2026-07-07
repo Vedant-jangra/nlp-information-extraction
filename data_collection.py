@@ -33,5 +33,16 @@ def fetch_military_text(topic, filename):
     print(f"Successfully saved text for '{topic}' to {filepath}")
 
 if __name__ == "__main__":
-    # Execute the function for a specific military topic
-    fetch_military_text("Battle of Kyiv (2022)", "battle_of_kyiv.txt")
+    topics = [
+        ("Battle of Kyiv (2022)", "battle_of_kyiv.txt"),
+        ("M142 HIMARS", "himars.txt"),
+        ("Russian invasion of Ukraine", "ukraine_invasion.txt"),
+        ("F-16 Fighting Falcon", "f16.txt"),
+        ("Leopard 2", "leopard2.txt"),
+        ("101st Airborne Division", "101st_airborne.txt"),
+        ("Special Air Service", "sas.txt"),
+        ("Valerii Zaluzhnyi", "zaluzhnyi.txt")
+    ]
+    
+    for topic, filename in topics:
+        fetch_military_text(topic, filename)

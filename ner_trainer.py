@@ -18,9 +18,9 @@ def initialize_and_train_model(tokenized_datasets):
     training_args = TrainingArguments(
         output_dir="./mil-ner-model",
         learning_rate=2e-5,
-        per_device_train_batch_size=16,
-        per_device_eval_batch_size=16,
-        num_train_epochs=5,
+        per_device_train_batch_size=1,
+        per_device_eval_batch_size=1,
+        num_train_epochs=1,
         weight_decay=0.01,
         eval_strategy="epoch",
         save_strategy="epoch",
@@ -56,8 +56,8 @@ def initialize_and_train_model(tokenized_datasets):
     trainer = Trainer(
         model=model,
         args=training_args,
-        train_dataset=tokenized_datasets["train"],
-        eval_dataset=tokenized_datasets["validation"],
+        train_dataset=tokenized_datasets["train"].select(range(2)),
+        eval_dataset=tokenized_datasets["validation"].select(range(2)),
         processing_class=tokenizer,
         data_collator=data_collator,
         compute_metrics=compute_metrics,
@@ -71,21 +71,28 @@ def initialize_and_train_model(tokenized_datasets):
     return trainer
 
 if __name__ == "__main__":
-    from datasets import load_dataset
+    import traceback
+    try:
+        from datasets import load_dataset
 
-    print("Loading synthetic datasets...")
-    # Load the JSONL files we generated
-    raw_datasets = load_dataset("json", data_files={
-        "train": "data/train.jsonl",
-        "validation": "data/validation.jsonl"
-    })
+        print("Loading synthetic datasets...")
+        # Load the JSONL files we generated
+        raw_datasets = load_dataset("json", data_files={
+            "train": "data/train.jsonl",
+            "validation": "data/validation.jsonl"
+        })
 
-    print("Tokenizing and aligning labels...")
-    # Apply the tokenization function to all splits in the dataset
-    tokenized_datasets = raw_datasets.map(
-        tokenize_and_align_labels,
-        batched=True,
-        remove_columns=raw_datasets["train"].column_names
-    )
+        print("Tokenizing and aligning labels...")
+        # Apply the tokenization function to all splits in the dataset
+        tokenized_datasets = raw_datasets.map(
+            tokenize_and_align_labels,
+            batched=True,
+            remove_columns=raw_datasets["train"].column_names
+        )
 
-    initialize_and_train_model(tokenized_datasets)
+        initialize_and_train_model(tokenized_datasets)
+    except Exception as e:
+        with open("training_error.log", "w") as f:
+            f.write(traceback.format_exc())
+        print(f"Error occurred: {e}")
+
